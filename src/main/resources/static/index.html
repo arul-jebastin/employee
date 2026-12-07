@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Management</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="container">
+        <h1>Employee Management</h1>
+
+        <form id="empForm" class="emp-form">
+            <input type="text" id="name" placeholder="Employee Name" required />
+            <input type="text" id="city" placeholder="City" required />
+            <button type="submit" class="btn">Add Employee</button>
+        </form>
+
+        <div class="actions">
+            <button type="button" class="btn btn-secondary" onclick="loadEmployees()">Refresh</button>
+            <button type="button" class="btn btn-danger" onclick="deleteAllEmployees()">Delete All</button>
+        </div>
+
+        <p id="status" class="status"></p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>City</th>
+                </tr>
+            </thead>
+            <tbody id="empTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_BASE = "";
+
+        async function loadEmployees() {
+            const status = document.getElementById("status");
+            const tbody = document.getElementById("empTableBody");
+            try {
+                const response = await fetch(`${API_BASE}/employees`);
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status})`);
+                }
+                const employees = await response.json();
+                tbody.innerHTML = "";
+
+                employees.forEach((emp) => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${emp.id ?? ""}</td>
+                        <td>${emp.name ?? ""}</td>
+                        <td>${emp.city ?? ""}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                status.textContent = `Showing ${employees.length} employee(s).`;
+            } catch (err) {
+                status.textContent = `Could not load employees: ${err.message}`;
+            }
+        }
+
+        document.getElementById("empForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const status = document.getElementById("status");
+            const payload = {
+                name: document.getElementById("name").value.trim(),
+                city: document.getElementById("city").value.trim()
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/add`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status})`);
+                }
+                document.getElementById("empForm").reset();
+                status.textContent = "Employee saved.";
+                loadEmployees();
+            } catch (err) {
+                status.textContent = `Could not add employee: ${err.message}`;
+            }
+        });
+
+        async function deleteAllEmployees() {
+            const status = document.getElementById("status");
+            try {
+                const response = await fetch(`${API_BASE}/deleteAll`, {
+                    method: "DELETE"
+                });
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status})`);
+                }
+                status.textContent = "All employee records deleted.";
+                loadEmployees();
+            } catch (err) {
+                status.textContent = `Could not delete records: ${err.message}`;
+            }
+        }
+
+        loadEmployees();
+    </script>
+</body>
+</html>
